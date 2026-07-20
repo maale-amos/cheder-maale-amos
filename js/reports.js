@@ -6,6 +6,10 @@ async function renderReports() {
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h3 class="mb-0"><i class="bi bi-file-earmark-pdf"></i> דוחות</h3>
     </div>
+    <div class="alert alert-success d-flex justify-content-between align-items-center mb-3 py-2" role="alert">
+      <div><i class="bi bi-plus-circle-fill me-2"></i><strong>דיווח מהיר —</strong> תיעוד אירוע התנהגות חדש</div>
+      <button class="btn btn-success btn-sm" onclick="goto('behavior');setTimeout(addEventModal,350)"><i class="bi bi-plus"></i> דיווח חדש</button>
+    </div>
     <div class="row g-3">
       <div class="col-md-6 col-lg-4">
         <div class="card p-4 h-100" style="cursor:pointer" onclick="genReportWeekly()">
@@ -61,8 +65,48 @@ async function renderReports() {
           <p class="text-muted small mb-0">ממוצעי מבחנים לפי תלמיד, פרשה וסוג</p>
         </div>
       </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card p-4 h-100 border-success" style="cursor:pointer" onclick="exportAllEvents()">
+          <h5><i class="bi bi-file-earmark-excel text-success"></i> ייצוא כל האירועים</h5>
+          <p class="text-muted small mb-0">הורד את כל אירועי ההתנהגות לקובץ Excel/CSV</p>
+        </div>
+      </div>
     </div>`;
   document.getElementById('page-reports').innerHTML = html;
+}
+
+async function exportAllEvents() {
+  const r = await api('listBehavior', []);
+  const events = r.data || [];
+  if (!events.length) { if (typeof toast === 'function') toast('אין אירועים לייצוא', 'warn'); return; }
+  if (typeof XLSX !== 'undefined') {
+    const rows = events.map(e => ({
+      'שם תלמיד': e['שם תלמיד'] || '',
+      'קטגוריה': e['קטגוריה'] || '',
+      'תיאור': e['תיאור'] || '',
+      'תאריך': e['תאריך'] ? new Date(e['תאריך']).toLocaleDateString('he-IL') : '',
+      'תאריך עברי': e['תאריך_עברי'] || '',
+      'פרשה': e['פרשה'] || '',
+      'דווח ע"י': e['דווח_עי'] || '',
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'אירועים');
+    XLSX.writeFile(wb, 'אירועי_התנהגות.xlsx');
+  } else {
+    const headers = ['שם תלמיד','קטגוריה','תיאור','תאריך','תאריך עברי','פרשה','דווח ע"י'];
+    const rows = events.map(e => [
+      e['שם תלמיד']||'', e['קטגוריה']||'', (e['תיאור']||'').replace(/,/g,' '),
+      e['תאריך'] ? new Date(e['תאריך']).toLocaleDateString('he-IL') : '',
+      e['תאריך_עברי']||'', e['פרשה']||'', e['דווח_עי']||''
+    ]);
+    const csv = '﻿' + [headers, ...rows].map(r => r.join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+    a.download = 'אירועי_התנהגות.csv';
+    a.click();
+  }
+  if (typeof toast === 'function') toast('הקובץ הורד', 'success');
 }
 
 function openPrintWindow(htmlContent, title) {

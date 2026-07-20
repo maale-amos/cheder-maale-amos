@@ -33,10 +33,10 @@ async function renderSettings() {
       <h5><i class="bi bi-tags"></i> קטגוריות התנהגות</h5>
       <p class="text-muted small mb-2">הקטגוריות שמופיעות בטופס דיווח אירוע</p>
       <div id="cats-list" class="d-flex flex-wrap gap-2 mb-2"></div>
-      <div class="input-group">
+      ${(currentUser && currentUser.role === 'מנהל') ? `<div class="input-group">
         <input id="new-cat" class="form-control" placeholder="קטגוריה חדשה">
         <button class="btn btn-primary" onclick="addCategory()"><i class="bi bi-plus"></i> הוסף</button>
-      </div>
+      </div>` : '<p class="text-muted small mb-0"><i class="bi bi-lock"></i> הוספת קטגוריות מותרת למנהל בלבד</p>'}
     </div>
     <div class="card p-3 mb-3">
       <h5><i class="bi bi-database"></i> גיבוי ושחזור</h5>
@@ -536,6 +536,7 @@ function renderCategories() {
   if (!el) return;
   const data = getData();
   const cats = data.categories || [];
+  const isAdmin = currentUser && currentUser.role === 'מנהל';
   if (!cats.length) {
     el.innerHTML = '<span class="text-muted small">אין קטגוריות מוגדרות</span>';
     return;
@@ -544,12 +545,13 @@ function renderCategories() {
     <span class="badge bg-light text-dark border p-2 d-inline-flex align-items-center gap-2">
       <i class="bi bi-tag"></i>
       ${escHtml(c.name || c['קטגוריה'] || '')}
-      <button class="btn-close btn-close-sm" style="font-size:.6rem" onclick="deleteCategory(${i})"></button>
+      ${isAdmin ? `<button class="btn-close btn-close-sm" style="font-size:.6rem" onclick="deleteCategory(${i})"></button>` : ''}
     </span>
   `).join('');
 }
 
 async function addCategory() {
+  if (!currentUser || currentUser.role !== 'מנהל') { alert('רק מנהל יכול להוסיף קטגוריות'); return; }
   const name = document.getElementById('new-cat').value.trim();
   if (!name) return;
   const r = await api('addCategory', [name]);
@@ -560,6 +562,7 @@ async function addCategory() {
 }
 
 async function deleteCategory(idx) {
+  if (!currentUser || currentUser.role !== 'מנהל') { alert('רק מנהל יכול למחוק קטגוריות'); return; }
   const data = getData();
   const c = data.categories[idx];
   const name = c.name || c['קטגוריה'];

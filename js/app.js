@@ -208,6 +208,7 @@ async function loadStats() {
   drawRabbiStats(conversations);
   drawMyDay(events, conversations);
   drawRecentActivity(events);
+  drawHomeReportFeed(events);
   // Show toast reminders for meetings in the next 0-2 days (once per day)
   if (typeof showMeetingReminders === 'function') setTimeout(showMeetingReminders, 1500);
 }
@@ -437,6 +438,29 @@ function drawTrendChart(events) {
     data: { labels, datasets: [{ label: 'אירועים', data: counts, borderColor: '#0066cc', backgroundColor: 'rgba(0,102,204,0.1)', tension: 0.3, fill: true }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
   });
+}
+
+function drawHomeReportFeed(events) {
+  const el = document.getElementById('home-report-list');
+  if (!el) return;
+  const sorted = [...events].sort((a,b) => new Date(b['תאריך']) - new Date(a['תאריך'])).slice(0, 8);
+  if (!sorted.length) {
+    el.innerHTML = '<p class="text-muted small mb-0">אין דיווחים עדיין</p>';
+    return;
+  }
+  el.innerHTML = sorted.map(e => {
+    const date = e['תאריך'] ? formatDateBoth(e['תאריך']) : '';
+    const hdate = e['תאריך_עברי'] || '';
+    const reporter = e['דווח_עי'] ? `<small class="text-muted ms-2"><i class="bi bi-person-fill"></i> ${escHtml(e['דווח_עי'])}</small>` : '';
+    return `<div class="d-flex justify-content-between align-items-start border-bottom py-2">
+      <div class="small"><span class="cat-badge me-1">${escHtml(e['קטגוריה']||'')}</span><strong>${escHtml(e['שם תלמיד']||'')}</strong>${reporter}
+        ${e['תיאור'] ? `<div class="text-muted mt-1" style="font-size:.78rem">${escHtml((e['תיאור']||'').slice(0,60))}${(e['תיאור']||'').length>60?'...':''}</div>` : ''}</div>
+      <div class="text-muted small text-nowrap ms-2">${escHtml(hdate || date)}</div>
+    </div>`;
+  }).join('');
+  // hide quick-report btn for users without behavior permission
+  const btn = document.getElementById('home-quick-report-btn');
+  if (btn && !hasPermission('behavior')) btn.classList.add('d-none');
 }
 
 function drawRecentActivity(events) {

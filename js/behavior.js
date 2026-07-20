@@ -119,7 +119,12 @@ function editEvent(id) {
     document.getElementById('ne-student').value = e['תלמיד_מזהה'] || '';
     document.getElementById('ne-cat').value = e['קטגוריה'] || '';
     document.getElementById('ne-desc').value = e['תיאור'] || '';
-    document.getElementById('ne-sev').value = e['חומרה'] || 'בינונית';
+    const hdEl = document.getElementById('ne-hdate');
+    if (hdEl) {
+      const hd = e['תאריך_עברי'] || (e['תאריך'] ? getHebrewInfo(new Date(e['תאריך'])).hdate : '');
+      const parsha = e['פרשה'] || (e['תאריך'] ? getHebrewInfo(new Date(e['תאריך'])).parsha : '');
+      hdEl.textContent = hd + (parsha ? ` · פר' ${parsha}` : '');
+    }
     modalEl.dataset.editId = id;
     const h5 = modalEl.querySelector('h5');
     if (h5) h5.textContent = 'עריכת אירוע';
@@ -147,13 +152,16 @@ async function markEventHandled(id) {
 window.markEventHandled = markEventHandled;
 
 function addEventModal() {
+  const now = new Date();
+  const hInfo = (typeof getHebrewInfo === 'function') ? getHebrewInfo(now) : { hdate: '', parsha: '' };
+  const hdateDisplay = hInfo.hdate + (hInfo.parsha ? ` · פר' ${hInfo.parsha}` : '');
   const html = `<div class="modal fade" id="addEvModal"><div class="modal-dialog"><div class="modal-content">
     <div class="modal-header"><h5>אירוע חדש</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="mb-3"><label class="form-label">תלמיד</label><select id="ne-student" class="form-select"><option value="">בחר</option>${_allStudents.filter(s => (s['סטטוס']||'פעיל') !== 'סיים').map(s=>`<option value="${escHtml(s['מזהה'])}">${escHtml((s['שם פרטי']||'') + ' ' + (s['שם משפחה']||''))}</option>`).join('')}</select></div>
       <div class="mb-3"><label class="form-label">קטגוריה</label><select id="ne-cat" class="form-select"><option value="">בחר</option>${_categories.map(c=>`<option value="${escHtml(c['קטגוריה'])}">${escHtml(c['קטגוריה'])}</option>`).join('')}</select></div>
       <div class="mb-3"><label class="form-label">תיאור</label><textarea id="ne-desc" class="form-control" rows="3"></textarea></div>
-      <div class="mb-3"><label class="form-label">חומרה</label><select id="ne-sev" class="form-select"><option>נמוכה</option><option selected>בינונית</option><option>גבוהה</option></select></div>
+      <div class="mb-3"><label class="form-label"><i class="bi bi-calendar3-event text-primary"></i> תאריך עברי</label><div id="ne-hdate" class="form-control bg-light text-primary fw-medium" style="cursor:default">${escHtml(hdateDisplay)}</div></div>
     </div>
     <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">ביטול</button><button class="btn btn-primary" onclick="saveEvent(event)">שמור</button></div>
   </div></div></div>`;
@@ -181,7 +189,7 @@ async function saveEvent(event) {
     'שם תלמיד': stu ? `${stu['שם פרטי']||''} ${stu['שם משפחה']||''}` : '',
     'קטגוריה': document.getElementById('ne-cat').value,
     'תיאור': document.getElementById('ne-desc').value,
-    'חומרה': document.getElementById('ne-sev').value,
+    'חומרה': 'בינונית',
   };
   if (!obj['תלמיד_מזהה'] || !obj['קטגוריה'] || !obj['תיאור']) return alert('כל השדות חובה');
   const editId = document.getElementById('addEvModal').dataset.editId;
